@@ -17,8 +17,33 @@
     $gtm = $builderPreview ? null : setting('seo_gtm_id');
     $offices = config('offices');
     $setupUrl = 'https://www.ragroup.ae/services/business-setup-in-dubai/';
+    // Group services live on the RAG Holdings site. Links taken from its own menu.
+    $servicesUrl = 'https://www.ragroup.ae/services/';
+    $services = [
+        'Business License' => [
+            ['Mainland Licensing', 'https://www.ragroup.ae/services/mainland-licensing/'],
+            ['Free zone Licensing', 'https://www.ragroup.ae/services/free-zone-licensing/'],
+            ['Offshore Licensing', 'https://www.ragroup.ae/services/offshore-licensing/'],
+        ],
+        'Company Formation' => [
+            ['Company Formation in Dubai', 'https://www.ragroup.ae/services/company-formation-in-dubai/'],
+            ['Business Setup in Dubai', 'https://www.ragroup.ae/services/business-setup-in-dubai/'],
+            ['Business Setup Consulting', 'https://www.ragroup.ae/services/business-setup-consulting/'],
+            ['Local Sponsorship', 'https://www.ragroup.ae/services/local-sponsorship/'],
+            ['PRO Services', 'https://www.ragroup.ae/services/pro-services/'],
+        ],
+        'Intellectual Property Services' => [
+            ['Trademark Registration', 'https://www.ragroup.ae/services/trademark-registration/'],
+            ['Product Registration', 'https://www.ragroup.ae/services/product-registration/'],
+            ['Package Registration', 'https://www.ragroup.ae/services/package-registration/'],
+            ['Market Research', 'https://www.ragroup.ae/services/market-research/'],
+            ['Accounts & Book Keeping', 'https://www.ragroup.ae/services/accounts-book-keeping/'],
+            ['Corporate Services', 'https://www.ragroup.ae/services/uae-corporate-services/'],
+        ],
+    ];
     $nav = [
-        ['About', '/about-us'],
+        ['About RAG', '/about-us'],
+        ['Gallery', '/gallery'],
         ['Podcast', '/podcast'],
         ['News & Events', '/news-events'],
         ['Blog', '/blog'],
@@ -76,7 +101,6 @@
     @endif
 </head>
 <body x-data="{ menu: false }" :class="menu && 'overflow-hidden'">
-    <div class="scroll-progress" data-scroll-progress aria-hidden="true"></div>
     <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:rounded-full focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-semibold">Skip to content</a>
 
     {{-- Contact rail --}}
@@ -92,37 +116,65 @@
     </div>
 
     <header class="site-header sticky top-0 z-50 px-3 py-2.5 text-white sm:px-5">
-        <div class="glass-nav mx-auto flex h-[68px] w-full max-w-7xl items-center justify-between gap-4 rounded-2xl px-4 whitespace-nowrap sm:px-6 2xl:gap-6">
+        <div class="glass-nav relative mx-auto flex h-[84px] w-full max-w-7xl items-center justify-between gap-4 rounded-2xl px-4 whitespace-nowrap sm:px-6 2xl:gap-6">
             <a href="/" class="flex shrink-0 items-center" aria-label="RAG Biz HQ home">
-                <img src="/images/logo.png" alt="RAG Biz HQ Business Centre" width="800" height="667" class="h-12 w-auto">
+                <img src="/images/logo.png" alt="RAG Biz HQ Business Centre" width="400" height="333" class="h-16 w-auto">
             </a>
 
-            <nav class="hidden items-center gap-5 text-[13px] font-medium xl:flex 2xl:gap-7" aria-label="Main">
-                <div class="relative" x-data="{ open: false }" @mouseenter="open = true" @mouseleave="open = false" @keydown.escape="open = false">
-                    <button type="button" @click="open = !open" :aria-expanded="open" class="flex cursor-pointer items-center gap-1.5 py-6 transition hover:text-gold-300 {{ request()->is(array_keys($offices)) ? 'text-gold-300' : '' }}">
+            <nav class="hidden items-center gap-4 text-[13px] font-medium xl:flex 2xl:gap-7 2xl:text-sm" aria-label="Main">
+                <div x-data="{ open: false }" @mouseenter="open = true" @mouseleave="open = false" @keydown.escape="open = false">
+                    <button type="button" @click="open = !open" :aria-expanded="open" class="flex h-[84px] cursor-pointer items-center gap-1.5 transition hover:text-gold-300 {{ request()->is(array_keys($offices)) ? 'text-gold-300' : '' }}">
                         Office Space <x-icon name="chevron" class="size-3.5 transition" ::class="open && 'rotate-180'" />
                     </button>
-                    <div x-show="open" x-cloak x-transition.opacity.duration.150ms class="absolute top-full -left-6 w-[420px] rounded-2xl border border-navy-900/10 bg-white p-2 text-ink shadow-2xl shadow-navy-950/30">
-                        @foreach ($offices as $slug => $office)
-                            <a href="/{{ $slug }}" class="group flex items-center gap-4 rounded-xl p-3 transition hover:bg-sand">
-                                <img src="{{ $office['image'] }}" alt="" class="size-14 rounded-lg object-cover" loading="lazy">
-                                <span>
-                                    <span class="block text-sm font-bold text-navy-900">{{ $office['label'] }}</span>
-                                    <span class="mt-0.5 block text-xs leading-snug font-medium text-ink/60">{{ Str::limit(strip_tags($office['card']), 62) }}</span>
-                                </span>
-                            </a>
-                        @endforeach
+                    <div x-show="open" x-cloak x-transition.opacity.duration.150ms class="absolute inset-x-0 top-full pt-3 whitespace-normal">
+                        <div class="mega-panel grid grid-cols-4 gap-8 rounded-3xl p-8 2xl:gap-10 2xl:p-10">
+                            @foreach ($offices as $slug => $office)
+                                <a href="/{{ $slug }}" class="group block">
+                                    <span class="block border-b border-white/15 pb-4 text-[13px] font-semibold tracking-[0.18em] text-gold-300">{{ $office['label'] }}</span>
+                                    <span class="mt-5 block aspect-[16/10] overflow-hidden rounded-xl bg-navy-900 ring-1 ring-white/10">
+                                        <img src="{{ $office['image'] }}" alt="" class="size-full object-cover transition duration-700 group-hover:scale-105" loading="lazy">
+                                    </span>
+                                    <span class="mt-4 block text-sm leading-relaxed font-light text-white/75">{{ Str::limit(strip_tags($office['card']), 90) }}</span>
+                                    <span class="mt-4 flex items-center gap-2 text-[13px] font-semibold text-white transition group-hover:text-gold-300">Explore <x-icon name="arrow" class="size-3.5 transition group-hover:translate-x-1" /></span>
+                                </a>
+                            @endforeach
+                        </div>
+                    </div>
+                </div>
+                <div x-data="{ open: false }" @mouseenter="open = true" @mouseleave="open = false" @keydown.escape="open = false">
+                    <button type="button" @click="open = !open" :aria-expanded="open" class="flex h-[84px] cursor-pointer items-center gap-1.5 transition hover:text-gold-300">
+                        Services <x-icon name="chevron" class="size-3.5 transition" ::class="open && 'rotate-180'" />
+                    </button>
+                    <div x-show="open" x-cloak x-transition.opacity.duration.150ms class="absolute inset-x-0 top-full pt-3 whitespace-normal">
+                        <div class="mega-panel rounded-3xl p-8 2xl:p-10">
+                            <div class="grid grid-cols-3 gap-10 2xl:gap-14">
+                                @foreach ($services as $group => $links)
+                                    <div>
+                                        <p class="border-b border-white/15 pb-4 text-[13px] font-semibold tracking-[0.18em] text-gold-300">{{ $group }}</p>
+                                        <ul class="mt-2">
+                                            @foreach ($links as [$label, $href])
+                                                <li class="border-b border-white/10 last:border-b-0"><a href="{{ $href }}" target="_blank" rel="noopener" class="block py-3 text-[15px] font-light text-white/85 transition-all hover:pl-1.5 hover:text-gold-300">{{ $label }}</a></li>
+                                            @endforeach
+                                        </ul>
+                                    </div>
+                                @endforeach
+                            </div>
+                            <div class="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-white/15 pt-5 text-[13px]">
+                                <p class="font-light text-white/60">These services are provided by RAG Holdings and open on ragroup.ae.</p>
+                                <a href="{{ $servicesUrl }}" target="_blank" rel="noopener" class="flex items-center gap-1.5 font-semibold text-gold-300 transition hover:text-white">All services <x-icon name="external" class="size-3.5" /></a>
+                            </div>
+                        </div>
                     </div>
                 </div>
                 @foreach ($nav as [$label, $href])
                     <a href="{{ $href }}" class="transition hover:text-gold-300 {{ request()->is(ltrim($href, '/').'*') ? 'text-gold-300' : '' }}">{{ $label }}</a>
                 @endforeach
-                <a href="{{ $setupUrl }}" target="_blank" rel="noopener" class="flex items-center gap-1 text-white/70 transition hover:text-gold-300">Business setup <x-icon name="external" class="size-3" /></a>
             </nav>
 
-            <div class="flex items-center gap-3">
-                <a href="/360-view" class="hidden items-center gap-2 text-[13px] font-semibold text-white transition hover:text-gold-300 lg:inline-flex" aria-label="360 View virtual tour"><x-icon-360 /> 360 View</a>
-                <a href="/#cost-calculator" class="hidden items-center gap-2 rounded-[0.9rem] border border-gold-400/50 px-4 py-2.5 text-[13px] font-semibold text-gold-300 transition hover:bg-gold-400/10 md:inline-flex"><x-icon name="calc" class="size-4" /> Cost Calculator</a>
+            <div class="flex items-center gap-2 sm:gap-3">
+                {{-- On phones these two are round icon buttons beside the menu button; they grow labels on wider screens. --}}
+                <a href="/360-view" class="inline-flex size-11 shrink-0 items-center justify-center gap-2 rounded-full border border-white/20 text-[13px] font-semibold text-white transition hover:text-gold-300 lg:size-auto lg:rounded-none lg:border-0" aria-label="360 View virtual tour"><x-icon-360 /> <span class="hidden lg:inline">360 View</span></a>
+                <a href="/#cost-calculator" class="inline-flex size-11 shrink-0 items-center justify-center gap-2 rounded-full border border-gold-400/50 text-[13px] font-semibold text-gold-300 transition hover:bg-gold-400/10 md:size-auto md:rounded-[0.9rem] md:px-4 md:py-2.5" aria-label="Cost Calculator"><x-icon name="calc" class="size-5 md:size-4" /> <span class="hidden md:inline">Cost Calculator</span></a>
                 <x-tour-button class="btn-gold !px-5 !py-2.5 !text-[13px] hidden sm:inline-flex">Book a free tour</x-tour-button>
                 <button type="button" class="grid size-11 cursor-pointer place-items-center rounded-full border border-white/20 xl:hidden" @click="menu = true" aria-label="Open menu"><x-icon name="menu" /></button>
             </div>
@@ -134,7 +186,7 @@
         <div class="absolute inset-0 bg-navy-950/70" x-show="menu" x-transition.opacity @click="menu = false"></div>
         <div class="absolute inset-y-0 right-0 flex w-[88%] max-w-sm flex-col overflow-y-auto bg-navy-900 p-6 text-white" x-show="menu" x-transition:enter="transition duration-300" x-transition:enter-start="translate-x-full" x-transition:leave="transition duration-200" x-transition:leave-end="translate-x-full">
             <div class="flex items-center justify-between">
-                <img src="/images/logo.png" alt="RAG Biz HQ" class="h-12 w-auto">
+                <img src="/images/logo.png" alt="RAG Biz HQ" width="400" height="333" class="h-12 w-auto">
                 <button type="button" class="grid size-11 cursor-pointer place-items-center rounded-full border border-white/20" @click="menu = false" aria-label="Close menu"><x-icon name="x" /></button>
             </div>
             <p class="mt-8 text-[11px] font-bold tracking-[0.25em] text-gold-400 uppercase">Office Space</p>
@@ -144,12 +196,25 @@
                 @endforeach
             </div>
             <div class="mt-6 grid gap-1 text-[15px] font-semibold">
+                <div x-data="{ open: false }">
+                    <button type="button" @click="open = !open" :aria-expanded="open" class="flex w-full cursor-pointer items-center justify-between py-2">Services <x-icon name="chevron" class="size-4 transition" ::class="open && 'rotate-180'" /></button>
+                    <div x-show="open" x-cloak class="mb-2 grid gap-4 border-l border-white/15 pt-1 pl-4">
+                        @foreach ($services as $group => $links)
+                            <div>
+                                <p class="text-[11px] font-bold tracking-[0.2em] text-gold-400 uppercase">{{ $group }}</p>
+                                <div class="mt-1 grid text-sm font-normal text-white/80">
+                                    @foreach ($links as [$label, $href])
+                                        <a href="{{ $href }}" target="_blank" rel="noopener" class="py-1.5">{{ $label }}</a>
+                                    @endforeach
+                                </div>
+                            </div>
+                        @endforeach
+                        <a href="{{ $servicesUrl }}" target="_blank" rel="noopener" class="flex items-center gap-1.5 text-sm text-gold-300">All services <x-icon name="external" class="size-3.5" /></a>
+                    </div>
+                </div>
                 @foreach ($nav as [$label, $href])
                     <a href="{{ $href }}" class="py-2">{{ $label }}</a>
                 @endforeach
-                <a href="{{ $setupUrl }}" target="_blank" rel="noopener" class="flex items-center gap-1.5 py-2 text-white/70">Business setup <x-icon name="external" class="size-3.5" /></a>
-                <a href="/360-view" class="flex items-center gap-2 py-2"><x-icon-360 class="h-5 w-auto" /> 360 View</a>
-                <a href="/#cost-calculator" @click="menu = false" class="py-2 text-gold-300">Cost Calculator</a>
             </div>
             <div class="mt-auto grid gap-3 pt-8">
                 <x-tour-button class="btn-gold w-full" @click="menu = false">Book a free tour</x-tour-button>
@@ -166,7 +231,7 @@
         <x-section-bg image="/images/space/corridor.jpg" />
         <div class="container-site grid gap-12 py-16 lg:grid-cols-[1.3fr_1fr_1fr_1.2fr]">
             <div>
-                <img src="/images/logo.png" alt="RAG Biz HQ Business Centre" class="h-24 w-auto" loading="lazy">
+                <img src="/images/logo.png" alt="RAG Biz HQ Business Centre" width="400" height="333" class="h-24 w-auto" loading="lazy">
                 <p class="mt-6 max-w-xs text-sm leading-relaxed">A business centre on Sheikh Zayed Road, run by RAG Holdings. {{ setting('clients_served') }} clients served since {{ setting('since_year') }}.</p>
                 <p class="mt-5 inline-flex items-center gap-2 rounded-full border border-gold-400/40 px-3.5 py-1.5 text-[11px] font-bold tracking-widest text-gold-300 uppercase"><x-icon name="award" class="size-3.5" /> Certified incubator</p>
             </div>
@@ -184,6 +249,7 @@
                 <p class="text-[11px] font-bold tracking-[0.25em] text-gold-400 uppercase">Company</p>
                 <ul class="mt-5 grid gap-3 text-sm">
                     <li><a href="/about-us" class="transition hover:text-gold-300">About Us</a></li>
+                    <li><a href="/gallery" class="transition hover:text-gold-300">Gallery</a></li>
                     <li><a href="/podcast" class="transition hover:text-gold-300">The Founders Table Podcast</a></li>
                     <li><a href="/news-events" class="transition hover:text-gold-300">News &amp; Events</a></li>
                     <li><a href="/blog" class="transition hover:text-gold-300">Blog</a></li>
@@ -223,12 +289,12 @@
     </a>
 
     {{-- Lead popup: tour, quote and business setup enquiries --}}
-    <div x-data="{ open: false, title: 'Book a free tour' }"
-         @open-tour.window="open = true; title = $event.detail.title || 'Book a free tour'"
+    <div x-data="{ open: false, title: 'Book a free tour', focusFirst() { let n = 0; const t = setInterval(() => { const f = this.$el.querySelector('input:not([tabindex]), select'); if ((f && f.offsetParent) || ++n > 40) { clearInterval(t); f?.focus() } }, 50) } }"
+         @open-tour.window="open = true; title = $event.detail.title || 'Book a free tour'; focusFirst()"
          @keydown.escape.window="open = false"
          x-show="open" x-cloak class="fixed inset-0 z-[70] overflow-y-auto" role="dialog" aria-modal="true" :aria-label="title">
         <div class="fixed inset-0 bg-navy-950/80 backdrop-blur-sm" x-show="open" x-transition.opacity @click="open = false"></div>
-        <div class="relative mx-auto my-4 w-[94%] max-w-5xl sm:my-10" x-show="open" x-transition:enter="transition duration-300 ease-out" x-transition:enter-start="opacity-0 translate-y-6 scale-[.98]">
+        <div class="relative mx-auto my-4 w-[94%] max-w-5xl sm:my-10" x-show="open" x-trap.inert.noscroll="open" x-transition:enter="transition duration-300 ease-out" x-transition:enter-start="opacity-0 translate-y-6 scale-[.98]">
             <div class="grid overflow-hidden rounded-[1.75rem] rounded-tl-[5rem] bg-navy-900 shadow-2xl shadow-black/50 md:grid-cols-[minmax(0,0.75fr)_minmax(0,1fr)]">
                 <div class="relative hidden md:block">
                     <img src="/images/space/reception.jpg" alt="Reception desk at RAG Biz HQ" class="absolute inset-0 size-full object-cover" loading="lazy">

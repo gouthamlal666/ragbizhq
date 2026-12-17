@@ -1,43 +1,115 @@
-// Alpine ships with Livewire. This file only adds motion: scroll reveals, counters, the scroll progress bar
-// and the back-to-top button. Everything is progressive: without JS (or with reduced motion) content is simply visible.
+// Alpine ships with Livewire. This file adds smooth scrolling, the scroll reveals, the number counters, the header's scrolled state
+// and the back-to-top button. Without JS, or with reduced motion, content is simply visible.
+
+import Lenis from 'lenis';
+import 'lenis/dist/lenis.css';
 
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+const inBuilder = new URLSearchParams(window.location.search).has('builder'); // the page builder needs a still page
+
+/** Wrap each word of a heading in a mask so it can rise into view. Keeps nested markup such as the gold gradient spans. */
+function splitWords(el) {
+    let count = 0;
+    const walk = (node, gradient) => {
+        [...node.childNodes].forEach((child) => {
+            if (child.nodeType === 3) {
+                const frag = document.createDocumentFragment();
+                child.textContent.split(/(\s+)/).forEach((part) => {
+                    if (!part) return;
+                    if (/^\s+$/.test(part)) { frag.append(' '); return; }
+                    const mask = document.createElement('span');
+                    mask.className = 'w-mask';
+                    const inner = document.createElement('span');
+                    inner.className = `w-inner ${gradient || ''}`.trim();
+                    inner.style.setProperty('--w', count++);
+                    inner.textContent = part;
+                    mask.append(inner);
+                    frag.append(mask);
+                });
+                child.replaceWith(frag);
+            } else if (child.nodeType === 1 && child.tagName !== 'BR') {
+                const own = ['gold-text', 'gold-text-deep'].find((c) => child.classList.contains(c));
+                if (own) child.classList.remove(own); // the gradient moves onto each word, or the mask would hide it
+                walk(child, own || gradient);
+            }
+        });
+    };
+    walk(el);
+    return count;
+}
+
+/** Scroll reveals: headings rise word by word, cards and columns fade up one after another, photos open like a curtain. */
 function setupReveals() {
-    if (reduced || !('IntersectionObserver' in window)) return;
+    if (reduced || inBuilder || !document.querySelector('.site-header') || !('IntersectionObserver' in window)) return;
 
     const roots = document.querySelectorAll('#main > section:not(:first-child), #main > article > :not(:first-child), #main > :first-child ~ div, body > footer');
     const targets = [];
+    const dynamic = (el) => el.closest('[wire\\:id], .marquee, [role="dialog"], template') || [...el.attributes].some((a) => /^(x-|:|@)/.test(a.name));
 
     roots.forEach((root) => {
-        // Section labels and headings, then each card / column of a grid. Nested matches are skipped so nothing animates twice.
         root.querySelectorAll('.eyebrow, .eyebrow-light, h2, [class*="grid"] > *, .prose-site > *').forEach((el) => {
-            if (el.closest('[wire\\:id]')) return; // Livewire re-renders these; leave them alone
-            if (el.closest('.marquee')) return;
-            if (targets.some((t) => t.contains(el))) return;
+            if (dynamic(el)) return;
+            if (targets.some((t) => t.contains(el))) return; // nothing animates twice
             targets.push(el);
         });
     });
 
+    const land = (el) => {
+        el.classList.add('is-in');
+        // Once it has landed, drop the reveal classes so hover transitions are not held back by the stagger delay.
+        const wait = el.classList.contains('sr-words') ? 1300 + el.querySelectorAll('.w-inner').length * 50 : 1700 + (parseInt(el.style.getPropertyValue('--d'), 10) || 0);
+        setTimeout(() => {
+            if (el.classList.contains('sr-words')) return; // word masks stay; they are inert once shown
+            el.classList.remove('sr', 'sr-clip', 'is-in');
+            el.style.removeProperty('--d');
+        }, wait);
+    };
+
     const observer = new IntersectionObserver((entries) => {
         entries.forEach((entry) => {
             if (!entry.isIntersecting) return;
-            entry.target.classList.add('is-in');
             observer.unobserve(entry.target);
+            land(entry.target);
         });
-    }, { threshold: 0, rootMargin: '0px 0px -10% 0px' });
+    }, { threshold: 0, rootMargin: '0px 0px -12% 0px' });
 
     targets.forEach((el) => {
-        const index = el.parentElement ? [...el.parentElement.children].indexOf(el) : 0;
-        el.style.setProperty('--reveal-delay', `${Math.min(index, 6) * 90}ms`);
-        el.classList.add('reveal');
+        if (el.tagName === 'H2' && !el.querySelector('[x-text], [x-html], a')) {
+            splitWords(el);
+            el.classList.add('sr-words');
+        } else {
+            const index = el.parentElement ? [...el.parentElement.children].indexOf(el) : 0;
+            el.style.setProperty('--d', `${Math.min(index, 6) * 100}ms`);
+            el.classList.add('sr');
+            if (el.tagName === 'IMG') el.classList.add('sr-clip');
+        }
         observer.observe(el);
     });
 
     // Safety net: never leave anything hidden if the observer misses it.
     window.addEventListener('load', () => setTimeout(() => {
-        targets.forEach((el) => { if (el.getBoundingClientRect().top < window.innerHeight) el.classList.add('is-in'); });
+        targets.forEach((el) => { if (!el.classList.contains('is-in') && (el.classList.contains('sr') || el.classList.contains('sr-words')) && el.getBoundingClientRect().top < window.innerHeight) land(el); });
     }, 1200));
+}
+
+let lenis = null;
+
+/** Smooth, weighted wheel scrolling on the public site (Lenis). Touch scrolling stays native. */
+function setupSmoothScroll() {
+    if (reduced || inBuilder || !document.querySelector('.site-header')) return;
+
+    lenis = new Lenis({
+        lerp: 0.09,
+        autoRaf: true,
+        anchors: true, // in-page links glide; the page's scroll-padding keeps them clear of the navbar
+        prevent: (node) => !!node.closest?.('[role="dialog"], [aria-label="Menu"], .mega-panel'),
+    });
+
+    // Pause while a popup or the photo viewer locks the page (they set overflow: hidden on <html>), and resume after.
+    const root = document.documentElement;
+    const sync = () => (getComputedStyle(root).overflowY === 'hidden' ? lenis.stop() : lenis.start());
+    new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ['style', 'class'] });
 }
 
 function setupCounters() {
@@ -70,25 +142,22 @@ function setupCounters() {
 }
 
 function setupScrollChrome() {
-    const bar = document.querySelector('[data-scroll-progress]');
     const top = document.querySelector('[data-back-to-top]');
     const header = document.querySelector('.site-header');
-    if (!bar && !top && !header) return;
+    if (!top && !header) return;
 
     let queued = false;
     const update = () => {
         queued = false;
-        const max = document.documentElement.scrollHeight - window.innerHeight;
         const y = window.scrollY;
-        if (bar) bar.style.transform = `scaleX(${max > 0 ? Math.min(1, y / max) : 0})`;
         if (top) top.classList.toggle('is-visible', y > 700);
         if (header) header.classList.toggle('is-scrolled', y > 40);
     };
     window.addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(update); } }, { passive: true });
     update();
 
-    top?.addEventListener('click', () => window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' }));
+    top?.addEventListener('click', () => (lenis ? lenis.scrollTo(0, { duration: 1.4 }) : window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' })));
 }
 
-const boot = () => { setupReveals(); setupCounters(); setupScrollChrome(); };
+const boot = () => { setupSmoothScroll(); setupReveals(); setupCounters(); setupScrollChrome(); };
 document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', boot) : boot();

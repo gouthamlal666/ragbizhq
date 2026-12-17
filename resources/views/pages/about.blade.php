@@ -43,8 +43,8 @@
         <x-section-bg image="/images/space/reception.jpg" />
         <div class="container-site grid gap-8 lg:grid-cols-2">
             @foreach ([
-                ['A Word From Our Founder', "I started RAG in Doha in 2013 to make it easier for people to start and run a business. This centre is where that idea plays out every day. Founders get a proper office, a team that handles the paperwork and people to learn from. If you're starting out in Dubai, come and see us.", 'Rassal Ahmed', 'Founder & CEO', '/images/ceo.png'],
-                ['A Word From Our Managing Director', 'I care most about the first step. Many young people have a business idea and nobody to show them how to start. Here, we sit with them, plan the setup and give them a place to work. Watching first-time founders grow is my favourite part of the job.', 'Mohammed Aslam', 'Co-Founder & Managing Director', '/images/chairman.png'],
+                ['A Word From Our Founder', "I started RAG in Doha in 2013 to make it easier for people to start and run a business. This centre is where that idea plays out every day. Founders get a proper office, a team that handles the paperwork and people to learn from. If you're starting out in Dubai, come and see us.", 'Rassal Ahmed', 'Founder & CEO', '/images/ceo.webp'],
+                ['A Word From Our Managing Director', 'I care most about the first step. Many young people have a business idea and nobody to show them how to start. Here, we sit with them, plan the setup and give them a place to work. Watching first-time founders grow is my favourite part of the job.', 'Mohammed Aslam', 'Co-Founder & Managing Director', '/images/chairman.webp'],
             ] as [$heading, $message, $name, $role, $photo])
                 <figure class="relative flex flex-col overflow-hidden rounded-3xl border border-white/10 bg-white/[0.04] p-9 sm:p-11">
                     <h3 class="text-xs font-bold tracking-[0.25em] text-gold-400 uppercase">{{ $heading }}</h3>

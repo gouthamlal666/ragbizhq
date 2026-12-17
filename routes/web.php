@@ -13,6 +13,7 @@ foreach (array_keys(config('offices')) as $slug) {
 }
 
 Route::get('/about-us', [PageController::class, 'about'])->name('about');
+Route::get('/gallery', [PageController::class, 'gallery'])->name('gallery');
 Route::get('/360-view', [PageController::class, 'tour'])->name('tour');
 Route::get('/contact-us', [PageController::class, 'contact'])->name('contact');
 Route::get('/podcast', [PageController::class, 'podcast'])->name('podcast');

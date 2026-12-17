@@ -5,6 +5,7 @@ namespace App\Livewire;
 use App\Models\Enquiry;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Validation\ValidationException;
 use Livewire\Component;
 
 class EnquiryForm extends Component
@@ -65,6 +66,12 @@ class EnquiryForm extends Component
     }
 
     protected $messages = [
+        'name.required' => 'Please enter your name.',
+        'name.min' => 'Please enter your full name.',
+        'email.required' => 'Please enter your email address.',
+        'email.email' => 'Please enter a valid email address, like name@company.com.',
+        'phone.required' => 'Please enter your phone number.',
+        'message.max' => 'Please keep your message under 3,000 characters.',
         'phone.regex' => 'Please enter a valid phone number.',
         'name.not_regex' => 'Please enter your name using letters only.',
         'company.not_regex' => 'Please remove the special characters from the company name.',
@@ -72,7 +79,13 @@ class EnquiryForm extends Component
 
     public function submit(): void
     {
-        $this->validate();
+        try {
+            $this->validate();
+        } catch (ValidationException $e) {
+            $this->dispatch('enquiry-invalid'); // the form moves focus to the first field with a problem
+
+            throw $e;
+        }
 
         if ($this->website !== '') {
             $this->sent = true; // quietly drop bots

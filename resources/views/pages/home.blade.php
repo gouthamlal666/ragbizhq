@@ -28,8 +28,8 @@
 <x-layouts.site :seo="$seo">
     {{-- HERO --}}
     <section class="relative isolate overflow-hidden bg-navy-950 text-white"
-             x-data="{ slide: 0, total: 3, timer: null, go(i) { this.slide = (i + this.total) % this.total }, play() { this.timer = setInterval(() => this.go(this.slide + 1), 6500) }, stop() { clearInterval(this.timer) } }"
-             x-init="if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) play()" @mouseenter="stop()" @mouseleave="stop(); play()"
+             x-data="{ slide: 0, total: 3, timer: null, paused: false, go(i) { this.slide = (i + this.total) % this.total }, play() { if (this.paused) return; this.timer = setInterval(() => this.go(this.slide + 1), 6500) }, stop() { clearInterval(this.timer) }, toggle() { this.paused = !this.paused; this.stop(); this.play() } }"
+             x-init="paused = window.matchMedia('(prefers-reduced-motion: reduce)').matches; play()" @mouseenter="stop()" @mouseleave="stop(); play()"
              aria-roledescription="carousel" aria-label="RAG Biz HQ highlights">
         @foreach ($slides as $i => [$src, $alt])
             <img src="{{ $src }}" alt="{{ $alt }}" class="absolute inset-0 -z-20 size-full object-cover transition-opacity duration-1000 {{ $i > 0 ? 'opacity-0' : '' }}" :class="slide === {{ $i }} ? '!opacity-100' : '!opacity-0'" @if ($i > 0) loading="lazy" @else fetchpriority="high" @endif>
@@ -61,13 +61,19 @@
                     <a href="#office-spaces" class="btn-ghost !px-7 !py-4 !text-base">See the spaces</a>
                 </div>
 
-                <div class="mt-12 flex items-center gap-4">
+                <div class="mt-12 flex items-center gap-3 sm:gap-4">
+                    <button type="button" @click="go(slide - 1)" class="grid size-10 shrink-0 cursor-pointer sm:size-11 place-items-center rounded-full border border-white/30 bg-navy-950/30 backdrop-blur-sm transition hover:border-gold-300 hover:text-gold-300 active:scale-95" aria-label="Previous slide"><x-icon name="arrow" class="size-4 rotate-180" /></button>
+                    <button type="button" @click="go(slide + 1)" class="mr-1 grid size-10 shrink-0 cursor-pointer sm:size-11 place-items-center rounded-full border border-white/30 bg-navy-950/30 backdrop-blur-sm transition hover:border-gold-300 hover:text-gold-300 active:scale-95" aria-label="Next slide"><x-icon name="arrow" class="size-4" /></button>
                     @foreach ($slides as $i => $s)
                         <button type="button" @click="go({{ $i }})" class="group flex cursor-pointer items-center gap-2 py-2" aria-label="Show slide {{ $i + 1 }}" :aria-current="slide === {{ $i }}">
                             <span class="text-xs font-bold tabular-nums transition" :class="slide === {{ $i }} ? 'text-gold-300' : 'text-white/40'">0{{ $i + 1 }}</span>
                             <span class="block h-px transition-all duration-500" :class="slide === {{ $i }} ? 'w-14 bg-gold-300' : 'w-6 bg-white/30 group-hover:bg-white/60'"></span>
                         </button>
                     @endforeach
+                    <button type="button" @click="toggle()" class="ml-1 grid size-10 shrink-0 cursor-pointer place-items-center rounded-full border border-white/30 bg-navy-950/30 backdrop-blur-sm transition hover:border-gold-300 hover:text-gold-300 active:scale-95 sm:size-11" :aria-label="paused ? 'Play the slideshow' : 'Pause the slideshow'" :aria-pressed="paused">
+                        <svg x-show="!paused" viewBox="0 0 24 24" fill="currentColor" class="size-4" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>
+                        <svg x-show="paused" x-cloak viewBox="0 0 24 24" fill="currentColor" class="ml-0.5 size-4" aria-hidden="true"><path d="M8 5.14v13.72a1 1 0 0 0 1.52.86l11.1-6.86a1 1 0 0 0 0-1.72L9.52 4.28A1 1 0 0 0 8 5.14Z"/></svg>
+                    </button>
                 </div>
             </div>
 
@@ -98,7 +104,7 @@
                 @foreach ([['users', setting('clients_served'), 'Clients served'], ['home', setting('since_year'), 'Serving since'], ['clock', '24/7', 'Access'], ['star', setting('google_rating'), 'Google rating']] as [$icon, $big, $small])
                     @php $plus = str_ends_with($big, '+'); @endphp
                     <div class="flex flex-col border-l border-white/15 px-5 xl:px-6">
-                        <span class="grid size-10 place-items-center rounded-xl border border-gold-400/30 bg-gold-400/10 text-gold-300"><x-icon :name="$icon" class="size-5" /></span>
+                        @if ($icon === 'star')<span class="grid size-10 place-items-center rounded-xl bg-white shadow-lg shadow-black/20"><x-icon-google class="size-5" /></span>@else<span class="grid size-10 place-items-center rounded-xl border border-gold-400/30 bg-gold-400/10 text-gold-300"><x-icon :name="$icon" class="size-5" /></span>@endif
                         <dd class="mt-5 text-3xl font-medium tracking-tight whitespace-nowrap xl:text-[2.1rem]"><span @if (in_array($icon, ['users', 'star'])) data-countup @endif>{{ $plus ? substr($big, 0, -1) : $big }}</span>@if ($plus)<span class="font-light text-gold-300">+</span>@endif</dd>
                         <dt class="mt-2.5 text-[11px] font-bold tracking-[0.14em] uppercase">{{ $small }}</dt>
                     </div>
@@ -107,7 +113,7 @@
 
             <div class="flex items-center gap-4 lg:col-span-2 xl:col-span-1 xl:border-l xl:border-white/15 xl:pl-8" role="group" aria-label="Recognition">
                 <div class="grid h-32 w-[5.5rem] place-items-center rounded-2xl bg-white p-2.5 shadow-xl shadow-black/30">
-                    <img src="/images/badges/gptw-certified.png" alt="Great Place To Work Certified, June 2026 to June 2027, UAE" width="400" height="683" class="size-full object-contain">
+                    <img src="/images/badges/gptw-certified.webp" alt="Great Place To Work Certified, June 2026 to June 2027, UAE" width="400" height="683" class="size-full object-contain">
                 </div>
                 <div class="grid size-32 place-items-center rounded-2xl bg-white p-2.5 shadow-xl shadow-black/30">
                     <img src="/images/badges/best-workplaces-me-2026.jpg" alt="Best Workplaces in the Middle East 2026, Great Place To Work" width="600" height="600" class="size-full object-contain">
@@ -186,6 +192,34 @@
                     </li>
                 @endforeach
             </ol>
+        </div>
+    </section>
+
+    {{-- CORPORATE VIDEO: centred. The player loads only when someone presses play. --}}
+    <section id="corporate-video" class="relative isolate overflow-hidden bg-navy-950 py-14 text-center text-white lg:py-16" x-data="{ play: false }" aria-label="RAG corporate video">
+        <div class="absolute inset-0 -z-10 bg-[radial-gradient(50%_60%_at_50%_0%,rgba(201,162,87,0.16),transparent_70%)]" aria-hidden="true"></div>
+
+        <div class="container-site">
+            <p class="eyebrow-light justify-center">Corporate video</p>
+            <h2 class="display mt-3 text-3xl leading-[1.05] sm:text-4xl lg:text-5xl">Building Tomorrow <span class="gold-text">Together</span></h2>
+            <p class="mx-auto mt-3 max-w-xl leading-relaxed text-white/70">Watch the RAG Holdings corporate video to see who we are and how we work.</p>
+
+            <div class="relative mx-auto mt-8 aspect-video w-full overflow-hidden rounded-2xl bg-black shadow-2xl ring-1 shadow-black/50 ring-gold-400/40 sm:rounded-3xl" style="max-width: min(60rem, calc(58vh * 16 / 9))">
+                <button type="button" x-show="!play" @click="play = true" class="group absolute inset-0 block size-full cursor-pointer" aria-label="Play the RAG corporate video">
+                    <img src="https://i.ytimg.com/vi/BVARHh4HPbA/maxresdefault.jpg" alt="RAG corporate video: Building Tomorrow Together" width="1280" height="720" loading="lazy" class="size-full object-cover transition duration-[1400ms] ease-out group-hover:scale-[1.03]">
+                    <span class="absolute inset-0 bg-[radial-gradient(120%_90%_at_50%_40%,transparent_45%,rgba(0,10,24,0.55))]" aria-hidden="true"></span>
+                    <span class="absolute inset-0 grid place-items-center">
+                        <span class="play-pulse relative grid size-14 place-items-center rounded-full text-navy-950 shadow-2xl shadow-black/50 transition duration-300 group-hover:scale-110 sm:size-20" style="background-image: var(--gold-sheen)">
+                            <svg viewBox="0 0 24 24" fill="currentColor" class="ml-0.5 size-6 sm:ml-1 sm:size-8" aria-hidden="true"><path d="M8 5.14v13.72a1 1 0 0 0 1.52.86l11.1-6.86a1 1 0 0 0 0-1.72L9.52 4.28A1 1 0 0 0 8 5.14Z"/></svg>
+                        </span>
+                    </span>
+                </button>
+                <template x-if="play">
+                    <iframe src="https://www.youtube-nocookie.com/embed/BVARHh4HPbA?autoplay=1&rel=0" title="RAG Corporate Video: Building Tomorrow Together" allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowfullscreen class="absolute inset-0 size-full"></iframe>
+                </template>
+            </div>
+
+            <a href="https://www.youtube.com/watch?v=BVARHh4HPbA" target="_blank" rel="noopener" class="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-gold-300 transition hover:text-white">Watch on YouTube <x-icon name="external" class="size-3.5" /></a>
         </div>
     </section>
 
@@ -308,6 +342,7 @@
                         <h2 class="h2 mt-4">What Our Clients Say</h2>
                     </div>
                     <a href="{{ setting('google_reviews_url') }}" target="_blank" rel="noopener" class="inline-flex items-center gap-3 rounded-full border border-navy-900/15 bg-white px-5 py-3 text-sm font-semibold text-navy-900 transition hover:border-gold-500">
+                        <x-icon-google class="size-5 shrink-0" />
                         <span class="flex text-gold-500">@foreach (range(1, 5) as $s)<svg class="size-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M10 1.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L10 14.9l-5.2 2.7 1-5.8L1.5 7.7l5.9-.9z"/></svg>@endforeach</span>
                         {{ setting('google_rating') }} on Google. Read the reviews.
                     </a>
@@ -320,6 +355,7 @@
                             <figcaption class="mt-auto flex items-center gap-3 pt-8">
                                 <span class="grid size-10 place-items-center rounded-full bg-gold-400 text-sm font-bold text-navy-950">{{ Str::substr($t->name, 0, 1) }}</span>
                                 <span><span class="block text-sm font-bold">{{ $t->name }}</span><span class="block text-xs text-white/50">{{ $t->source }}</span></span>
+                                @if (Str::contains($t->source, 'Google', true))<span class="ml-auto grid size-9 shrink-0 place-items-center rounded-full bg-white" title="Google review"><x-icon-google class="size-[18px]" /></span>@endif
                             </figcaption>
                         </figure>
                     @endforeach
@@ -344,18 +380,23 @@
         </section>
     @endif
 
-    {{-- TAKE A LOOK INSIDE --}}
-    <section class="relative isolate overflow-hidden bg-navy-950 py-24 text-white">
+    {{-- GALLERY --}}
+    <section id="gallery" class="relative isolate overflow-hidden bg-navy-950 py-24 text-white">
         <x-section-bg image="/images/space/arena.jpg" />
         <div class="container-site">
-            <p class="eyebrow-light">Watch</p>
-            <h2 class="display mt-4 text-4xl sm:text-5xl">Take a Look Inside</h2>
+            <div class="flex flex-wrap items-end justify-between gap-6">
+                <div>
+                    <p class="eyebrow-light">Gallery</p>
+                    <h2 class="display mt-4 text-4xl sm:text-5xl">Take a Look Inside</h2>
+                </div>
+                <a href="/gallery" class="btn-ghost">View the full gallery <x-icon name="arrow" class="size-4" /></a>
+            </div>
             <div class="mt-12 grid gap-4 sm:grid-cols-2 lg:auto-rows-[230px] lg:grid-cols-4">
                 @foreach ($gallery as [$src, $alt, $span])
-                    <figure class="group relative overflow-hidden rounded-3xl {{ $span }}">
+                    <a href="/gallery" class="group relative block overflow-hidden rounded-3xl {{ $span }}" aria-label="{{ $alt }}: open the gallery">
                         <img src="{{ $src }}" alt="{{ $alt }} at RAG Biz HQ" loading="lazy" class="size-full object-cover transition duration-700 group-hover:scale-105">
-                        <figcaption class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-navy-950/90 to-transparent p-5 pt-12 text-sm font-semibold">{{ $alt }}</figcaption>
-                    </figure>
+                        <span class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-navy-950/90 to-transparent p-5 pt-12 text-sm font-semibold">{{ $alt }}</span>
+                    </a>
                 @endforeach
             </div>
         </div>
@@ -384,7 +425,7 @@
             </div>
             <div class="grid grid-cols-2 gap-4 sm:grid-cols-3">
                 @foreach (range(1, 5) as $n)
-                    <div class="grid h-28 place-items-center rounded-2xl bg-white p-5"><img src="/images/group/logo{{ $n }}.png" alt="RAG group company logo" loading="lazy" class="max-h-full w-auto object-contain"></div>
+                    <div class="grid h-28 place-items-center rounded-2xl bg-white p-5"><img src="/images/group/logo{{ $n }}.png" alt="RAG group company logo" width="320" height="93" loading="lazy" class="max-h-full w-auto object-contain"></div>
                 @endforeach
             </div>
         </div>

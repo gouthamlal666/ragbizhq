@@ -54,6 +54,11 @@ class PageController extends Controller
         return view('pages.about', ['seo' => $this->seo('about')]);
     }
 
+    public function gallery()
+    {
+        return view('pages.gallery', ['seo' => $this->seo('gallery')]);
+    }
+
     /** 360 View: a hosted tour link wins, then uploaded panoramas, then a plain photo tour. */
     public function tour()
     {

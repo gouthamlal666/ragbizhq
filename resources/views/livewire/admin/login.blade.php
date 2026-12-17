@@ -1,5 +1,5 @@
 <div class="w-full max-w-sm text-white">
-    <img src="/images/logo.png" alt="RAG Biz HQ Business Centre" class="h-24 w-auto">
+    <img src="/images/logo.png" alt="RAG Biz HQ Business Centre" width="400" height="333" class="h-24 w-auto">
     <h1 class="display mt-10 text-3xl">Admin sign in</h1>
     <p class="mt-2 text-sm text-white/60">Use your RAG Biz HQ admin account.</p>
 

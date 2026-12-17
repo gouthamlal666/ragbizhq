@@ -1,7 +1,7 @@
 {{-- Added to a page only when an admin opens it inside the page builder. --}}
 <style>
-    .reveal, .rise { opacity: 1 !important; transform: none !important; animation: none !important; }
-    .call-float, .wa-pulse, .back-to-top, .scroll-progress { display: none !important; }
+    .rise { opacity: 1 !important; transform: none !important; animation: none !important; }
+    .call-float, .wa-pulse, .back-to-top { display: none !important; }
     [data-bhidden] { opacity: .28; filter: grayscale(1); }
     .b-hover { outline: 2px solid #2f7df6; outline-offset: -2px; }
     .b-selected { outline: 3px solid #2f7df6 !important; outline-offset: -3px; }

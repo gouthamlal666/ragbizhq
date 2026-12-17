@@ -60,7 +60,7 @@
         {{-- Top bar --}}
         <header class="relative z-30 flex h-14 shrink-0 items-center justify-between gap-1 border-b border-white/10 bg-navy-900 px-3 shadow-lg shadow-black/40 sm:px-5">
             <a href="/" class="flex shrink-0 items-center" aria-label="RAG Biz HQ home">
-                <img src="/images/logo.png" alt="RAG Biz HQ Business Centre" width="800" height="667" class="h-10 w-auto">
+                <img src="/images/logo.png" alt="RAG Biz HQ Business Centre" width="400" height="333" class="h-10 w-auto">
             </a>
             <h1 class="sr-only">360 View of RAG Biz HQ</h1>
 
@@ -98,7 +98,7 @@
                 {{-- Loading splash --}}
                 <div class="absolute inset-0 z-20 grid place-items-center bg-navy-950 transition-opacity duration-700" :class="ready && 'pointer-events-none opacity-0'" :aria-hidden="ready">
                     <div class="text-center">
-                        <img src="/images/logo.png" alt="" class="mx-auto h-24 w-auto animate-pulse">
+                        <img src="/images/logo.png" alt="" width="400" height="333" class="mx-auto h-24 w-auto animate-pulse">
                         <p class="mt-5 text-[11px] font-bold tracking-[0.3em] text-gold-300 uppercase">Loading 360 View</p>
                     </div>
                 </div>

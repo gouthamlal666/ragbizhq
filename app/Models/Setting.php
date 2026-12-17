@@ -19,7 +19,12 @@ class Setting extends Model
 
     public static function all_cached(): array
     {
-        return Cache::rememberForever('settings', fn () => static::pluck('value', 'key')->all());
+        // Kept on the app instance for the rest of the request, so a page that reads fifty settings asks the cache once.
+        if (! app()->bound('settings.memo')) {
+            app()->instance('settings.memo', Cache::rememberForever('settings', fn () => static::pluck('value', 'key')->all()));
+        }
+
+        return app('settings.memo');
     }
 
     public static function get(string $key, ?string $default = null): ?string
@@ -33,5 +38,6 @@ class Setting extends Model
     {
         static::updateOrCreate(['key' => $key], ['value' => $value]);
         Cache::forget('settings');
+        app()->forgetInstance('settings.memo');
     }
 }

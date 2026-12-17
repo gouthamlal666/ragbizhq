@@ -42,7 +42,7 @@
         <aside class="admin-side fixed inset-y-0 left-0 z-40 flex w-[17rem] max-w-[86vw] -translate-x-full flex-col text-white transition-[transform,width] duration-300 lg:translate-x-0" :class="nav && '!translate-x-0'">
             <div class="flex h-[4.5rem] shrink-0 items-center justify-between gap-2 px-5">
                 <a href="{{ route('admin.dashboard') }}" class="flex min-w-0 items-center gap-3">
-                    <img src="/images/logo.png" alt="RAG Biz HQ" class="h-10 w-auto shrink-0">
+                    <img src="/images/logo.png" alt="RAG Biz HQ" width="400" height="333" class="h-10 w-auto shrink-0">
                     <span class="side-label rounded-md bg-gold-400/15 px-2 py-1 text-[9px] font-bold tracking-[0.22em] text-gold-300 uppercase">Admin</span>
                 </a>
                 <button type="button" class="grid size-9 cursor-pointer place-items-center rounded-lg text-white/70 hover:bg-white/10 lg:hidden" @click="nav = false" aria-label="Close menu"><x-icon name="x" class="size-4" /></button>

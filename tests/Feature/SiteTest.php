@@ -26,7 +26,7 @@ class SiteTest extends TestCase
 
     public function test_public_pages_render_with_one_h1(): void
     {
-        $paths = ['/', '/private-office', '/closed-flexi', '/coworking-space', '/virtual-office', '/about-us', '/contact-us',
+        $paths = ['/', '/private-office', '/closed-flexi', '/coworking-space', '/virtual-office', '/about-us', '/gallery', '/contact-us',
             '/podcast', '/podcast/episode-2', '/news-events', '/news/community-arena-dubai-30x30', '/blog', '/360-view'];
 
         foreach ($paths as $path) {
@@ -428,5 +428,55 @@ class SiteTest extends TestCase
         $html = $this->get('/')->getContent();
         preg_match_all('/\sid="(g360-[a-z0-9]+)"/', $html, $ids);
         $this->assertSame(count($ids[1]), count(array_unique($ids[1])));
+    }
+
+    public function test_home_page_front_end_features(): void
+    {
+        $this->get('/')->assertOk()
+            // hero slider: arrows and a pause control
+            ->assertSee('aria-label="Previous slide"', false)->assertSee('aria-label="Next slide"', false)
+            ->assertSee('Pause the slideshow', false)
+            // corporate video loads only on click
+            ->assertSee('id="corporate-video"', false)->assertSee('youtube-nocookie.com/embed/BVARHh4HPbA', false)
+            // gallery section links through to the gallery page
+            ->assertSee('View the full gallery')
+            // Services menu goes to the group site, and the old "Business setup" nav item is gone
+            ->assertSee('https://www.ragroup.ae/services/mainland-licensing/', false)
+            ->assertSee('rel="noopener"', false)
+            // the booking popup traps focus and locks the page behind it
+            ->assertSee('x-trap.inert.noscroll="open"', false);
+    }
+
+    public function test_gallery_page_has_a_keyboard_friendly_viewer(): void
+    {
+        $this->get('/gallery')->assertOk()
+            ->assertSee('aria-label="Photo viewer"', false)
+            ->assertSee('/images/space/reception.jpg', false)
+            ->assertSee('How the spaces were designed');
+
+        $this->get('/sitemap.xml')->assertOk()->assertSee('/gallery');
+    }
+
+    public function test_enquiry_errors_are_clear_and_announced(): void
+    {
+        Livewire::test(EnquiryForm::class, ['source' => 'contact'])
+            ->set('email', 'not-an-email')->call('submit')
+            ->assertHasErrors(['name', 'email', 'phone'])
+            ->assertDispatched('enquiry-invalid')
+            ->assertSee('Please enter your name.')
+            ->assertSee('Please enter a valid email address')
+            ->assertSee('Please enter your phone number.')
+            ->assertSeeHtml('role="alert"')
+            ->assertSeeHtml('aria-invalid="true"');
+    }
+
+    public function test_settings_are_read_from_the_cache_once_per_request(): void
+    {
+        \Illuminate\Support\Facades\Cache::spy();
+        \Illuminate\Support\Facades\Cache::shouldReceive('rememberForever')->once()->with('settings', \Mockery::any())->andReturn(['since_year' => '2013']);
+
+        $this->assertSame('2013', setting('since_year'));
+        $this->assertSame('2013', setting('since_year'));
+        $this->assertSame('fallback', setting('missing_key', 'fallback'));
     }
 }
